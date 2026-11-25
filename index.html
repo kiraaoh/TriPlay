@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>TriPlay</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2064%2064%27%3E%3Ctext%20x=%2732%27%20y=%2750%27%20text-anchor=%27middle%27%20font-size=%2752%27%3E%F0%9F%8E%B2%3C/text%3E%3C/svg%3E">
+  <meta name="description" content="Get together. Play together.">
+  <link rel="stylesheet" href="css/themes.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/animations.css">
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/main.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="js/config.js"></script>
+  <script defer src="js/auth.js"></script>
+  <script defer src="js/forbidden.js"></script>
+  <script defer src="js/spyfall.js"></script>
+  <script defer src="js/undercover.js"></script>
+  <script defer src="js/wavelength.js"></script>
+  <script defer src="js/mostlikely.js"></script>
+  <script defer src="js/dice.js"></script>
+  <script defer src="js/lobby.js"></script>
+</head>
+<body>
+  <main class="app">
+    <div class="settings" aria-label="Preferences" role="group">
+      <button type="button" id="theme" aria-label="Dark mode" aria-pressed="false"><span aria-hidden="true">🌙</span></button>
+      <button type="button" id="mute" aria-label="Mute sound" aria-pressed="false"><span aria-hidden="true">🔊</span></button>
+    </div>
+    <header class="brand">
+      <div class="mark" aria-hidden="true">🎲</div>
+      <h1>TriPlay</h1>
+      <p>Get together. Play together.</p>
+    </header>
+    <section class="panel screen" id="home" aria-label="Room options" tabindex="-1">
+      <label for="nickname">Nickname</label>
+      <input id="nickname" type="text" maxlength="20" required aria-describedby="nickname-error" autocomplete="nickname" placeholder="Enter your nickname">
+      <p id="nickname-error" role="alert" hidden>Enter a nickname to continue.</p>
+      <p id="home-status" role="status"></p>
+      <div class="actions">
+        <button class="primary" type="button" data-screen="create"><span aria-hidden="true">✨</span> Create Room</button>
+        <button type="button" data-screen="join"><span aria-hidden="true">🚪</span> Join Room</button>
+      </div>
+    </section>
+    <section class="panel screen" id="join" aria-labelledby="join-title" hidden>
+      <h2 id="join-title" tabindex="-1">🚪 Join Room</h2>
+      <form id="join-form" novalidate>
+        <label for="room-code">Room code</label>
+        <input id="room-code" type="text" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" placeholder="Enter a four-digit code" aria-describedby="code-hint code-status" required>
+        <p id="code-hint" class="hint">Use a code from 1000 to 9999.</p>
+        <button class="primary" type="submit">Join Room</button>
+        <p id="code-status" role="status"></p>
+      </form>
+      <button type="button" data-screen="home">Back to home</button>
+    </section>
+    <section class="panel screen" id="lobby" aria-labelledby="lobby-title" hidden>
+      <div class="lobby-heading">
+        <h2 id="lobby-title" tabindex="-1">Room lobby</h2>
+        <div class="room-share">
+          <label for="lobby-code">Room code</label>
+          <input id="lobby-code" readonly inputmode="none">
+          <button id="copy-code" type="button">Copy code</button>
+        </div>
+      </div>
+      <p id="lobby-status" class="hint" role="status"></p>
+      <p id="lobby-connection" class="hint" role="status" hidden>Live updates interrupted. Checking the room regularly.</p>
+      <div class="lobby-heading"><h3>Players</h3><p id="player-count" role="status">0 / 10</p></div>
+      <ul id="player-list" class="player-list" aria-label="Room members"></ul>
+      <button id="toggle-ready" type="button" aria-pressed="false" disabled>Ready</button>
+      <h3>Choose a game</h3>
+      <div id="game-grid" class="game-grid" role="group" aria-label="Games"></div>
+      <div class="lobby-setting" id="planned-rounds-setting">
+        <label for="planned-rounds">Planned rounds</label>
+        <select id="planned-rounds" disabled><option>3</option><option>5</option><option>7</option></select>
+      </div>
+      <div class="lobby-setting" id="forbidden-difficulty-setting" hidden>
+        <label for="forbidden-difficulty">Difficulty</label>
+        <select id="forbidden-difficulty" disabled>
+          <option value="easy">Easy</option><option value="medium">Medium</option>
+          <option value="hard">Hard</option><option value="mixed">Mixed</option>
+        </select>
+      </div>
+      <div class="lobby-setting" id="undercover-category-setting" hidden>
+        <label for="undercover-category">Word category</label>
+        <select id="undercover-category" disabled>
+          <option value="random">Random Category</option>
+          <option value="food">Food &amp; Drinks</option>
+          <option value="animals">Animals</option>
+          <option value="places">Places</option>
+          <option value="occupations">Occupations</option>
+          <option value="technology">Technology</option>
+          <option value="household">Household Items</option>
+          <option value="sports">Sports &amp; Activities</option>
+          <option value="transport">Transportation</option>
+          <option value="clothing">Clothing &amp; Accessories</option>
+          <option value="nature">Nature</option>
+          <option value="entertainment">Entertainment</option>
+          <option value="singapore">Singapore</option>
+        </select>
+      </div>
+      <div class="lobby-setting" id="most-likely-category-setting" hidden>
+        <label for="most-likely-category">Question category</label>
+        <select id="most-likely-category" disabled>
+          <option value="funny">Funny</option>
+          <option value="embarrassing">Embarrassing</option>
+          <option value="mixed">Mixed</option>
+        </select>
+      </div>
+      <details id="lobby-help" class="game-help" hidden>
+        <summary>How to play</summary>
+        <p></p>
+      </details>
+      <p id="start-hint" class="hint">Choose a game to see its player requirement.</p>
+      <button class="primary" id="start-game" type="button" aria-describedby="start-hint" disabled hidden>Start Game</button>
+      <button id="leave-room" type="button">Leave room</button>
+    </section>
+    <section class="panel screen dice-screen" id="dice-game" aria-labelledby="dice-game-title" hidden>
+      <div class="dice-header">
+        <div>
+          <h2 id="dice-game-title" tabindex="-1">🎲 Throw Dice</h2>
+          <p class="hint">Room <strong id="dice-room-code"></strong> <span aria-hidden="true">·</span> <span id="dice-connection" role="status"></span></p>
+        </div>
+        <details id="dice-menu" class="dice-menu">
+          <summary>Game menu</summary>
+          <div class="dice-menu-actions">
+            <button id="dice-restart" type="button">Request restart</button>
+            <button id="dice-end" type="button">Request end for everyone</button>
+          </div>
+        </details>
+      </div>
+      <details id="game-help" class="game-help">
+        <summary>How to play</summary>
+        <p></p>
+      </details>
+      <div id="dice-faces" class="dice-faces" aria-hidden="true">
+        <div id="die-white" class="die die-white"></div>
+        <div id="die-black" class="die die-black"></div>
+      </div>
+      <div id="dice-result" class="dice-result" role="status" aria-atomic="true">
+        <p>Total <strong id="dice-total">—</strong></p>
+        <p id="dice-values">Preparing your dice…</p>
+      </div>
+      <div id="random-result" class="random-result" role="status" aria-atomic="true" hidden>
+        <p id="random-caption">Your number</p>
+        <strong id="random-value"></strong>
+      </div>
+      <div id="forbidden-play" hidden>
+        <p id="forbidden-level" class="hint forbidden-level"></p>
+        <button class="forbidden-card" id="forbidden-card" type="button" disabled>
+          <span id="forbidden-kicker"></span>
+          <strong id="forbidden-action"></strong>
+          <span id="forbidden-prompt"></span>
+        </button>
+      </div>
+      <section id="undercover-play" class="undercover-play" aria-label="Undercover round" hidden>
+        <div class="lobby-heading">
+          <h3 id="undercover-phase"></h3>
+          <strong id="undercover-clock" role="timer" aria-live="off" hidden></strong>
+        </div>
+        <p id="undercover-progress" class="hint" role="status"></p>
+        <button id="undercover-skip" type="button" aria-expanded="false" aria-controls="undercover-skip-confirm" hidden>Skip to Voting</button>
+        <section class="dice-approval" id="undercover-skip-confirm" aria-labelledby="undercover-skip-question" hidden>
+          <h3 id="undercover-skip-question">End the discussion and start voting now?</h3>
+          <div class="dice-votes">
+            <button id="undercover-skip-cancel" type="button">Cancel</button>
+            <button id="undercover-skip-start" class="primary" type="button">Start Voting</button>
+          </div>
+        </section>
+        <button id="undercover-card" class="forbidden-card" type="button" hidden>
+          <span id="undercover-card-label"></span>
+          <strong id="undercover-secret"></strong>
+          <span id="undercover-card-prompt"></span>
+        </button>
+        <button id="spyfall-guess" type="button" aria-controls="spyfall-guess-panel" aria-expanded="false" hidden>Guess Location</button>
+        <section id="spyfall-guess-panel" class="dice-approval" aria-labelledby="spyfall-guess-title" hidden>
+          <h3 id="spyfall-guess-title">Guess the Location</h3>
+          <p id="spyfall-guess-category"></p>
+          <label for="spyfall-search">Search locations</label>
+          <input id="spyfall-search" type="search" autocomplete="off">
+          <div id="spyfall-options" class="spyfall-options" role="group" aria-label="Locations in the category"></div>
+          <p id="spyfall-choice" role="status"></p>
+          <p class="hint">One guess per round. An incorrect guess means the innocents win.</p>
+          <div class="dice-votes">
+            <button id="spyfall-guess-cancel" type="button">Cancel</button>
+            <button id="spyfall-guess-confirm" class="primary" type="button" disabled>Confirm Guess</button>
+          </div>
+        </section>
+        <button id="undercover-confirm" class="primary" type="button" hidden>I’ve seen my card</button>
+        <div id="undercover-voting" hidden>
+          <p class="hint">Choose one other player. Your vote is final.</p>
+          <div id="undercover-targets" class="undercover-targets"></div>
+        </div>
+        <details id="undercover-roster" class="undercover-details">
+          <summary>Remaining players</summary>
+          <ul id="undercover-members"></ul>
+        </details>
+        <details id="undercover-tally-panel" class="undercover-details" hidden>
+          <summary>Last vote results</summary>
+          <p id="undercover-elimination"></p>
+          <ul id="undercover-tally"></ul>
+        </details>
+      </section>
+      <section id="wavelength-play" class="wavelength-play" aria-labelledby="wavelength-phase" hidden>
+        <h3 id="wavelength-phase" tabindex="-1"></h3>
+        <p id="wavelength-message" role="status" class="hint"></p>
+        <div class="wavelength-spectrum">
+          <canvas id="wavelength-dial" class="wavelength-dial" width="640" height="344" role="img" aria-label="Spectrum from 1 to 100"></canvas>
+          <div class="wavelength-endpoints">
+            <p><strong id="wavelength-low"></strong><small>1</small></p>
+            <p><strong id="wavelength-high"></strong><small>100</small></p>
+          </div>
+        </div>
+        <p id="wavelength-clue" class="wavelength-clue" hidden></p>
+        <p id="wavelength-target" class="wavelength-target" hidden></p>
+        <form id="wavelength-clue-form" hidden>
+          <label for="wavelength-typed">Type a clue</label>
+          <input id="wavelength-typed" type="text" maxlength="120" required autocomplete="off">
+          <button id="wavelength-send" class="primary" type="submit">Share Typed Clue</button>
+          <button id="wavelength-verbal" type="button">I’ve Given My Clue Aloud</button>
+        </form>
+        <div id="wavelength-guess-tools" class="wavelength-guess-tools" hidden>
+          <div class="lobby-heading">
+            <label for="wavelength-slider">Your guess</label>
+            <output id="wavelength-value" for="wavelength-slider">50</output>
+          </div>
+          <input id="wavelength-slider" type="range" min="1" max="100" step="1" value="50">
+          <button id="wavelength-review" type="button" class="primary">Review Guess</button>
+          <section id="wavelength-confirm" class="dice-approval" aria-labelledby="wavelength-confirm-text" hidden>
+            <h3 id="wavelength-confirm-text"></h3>
+            <div class="dice-votes">
+              <button id="wavelength-cancel" type="button">Cancel</button>
+              <button id="wavelength-lock" type="button" class="primary">Lock Guess</button>
+            </div>
+          </section>
+        </div>
+        <p id="wavelength-locked" role="status" hidden></p>
+        <section id="wavelength-round-results" class="wavelength-play" aria-label="Round results and leaderboard" hidden>
+          <h3>Round results</h3>
+          <ul id="wavelength-round-scores" class="wavelength-scores"></ul>
+          <h3>Cumulative leaderboard</h3>
+          <ol id="wavelength-standings" class="wavelength-scores"></ol>
+          <button id="wavelength-next" type="button" class="primary" hidden>Next Round</button>
+        </section>
+      </section>
+      <section id="most-likely-play" class="most-likely-play" aria-labelledby="most-likely-phase" hidden>
+        <div class="lobby-heading">
+          <h3 id="most-likely-phase"></h3>
+          <strong id="most-likely-clock" role="timer" aria-live="off" hidden></strong>
+        </div>
+        <div class="most-likely-prompt">
+          <p>Who’s most likely to</p>
+          <strong id="most-likely-question"></strong>
+        </div>
+        <p id="most-likely-progress" class="hint" role="status"></p>
+        <div id="most-likely-choices" class="most-likely-choices" role="group" aria-label="Choose a player" hidden></div>
+        <div id="most-likely-vote-controls" hidden>
+          <p id="most-likely-picked" class="hint" role="status"></p>
+          <button id="most-likely-confirm" type="button" class="primary" disabled>Confirm Vote</button>
+        </div>
+        <button id="most-likely-skip" type="button" aria-expanded="false" aria-controls="most-likely-skip-panel" hidden>Skip Question</button>
+        <section class="dice-approval" id="most-likely-skip-panel" aria-labelledby="most-likely-skip-title" hidden>
+          <h3 id="most-likely-skip-title">Skip this question and discard its votes?</h3>
+          <div class="dice-votes">
+            <button id="most-likely-skip-cancel" type="button">Cancel</button>
+            <button id="most-likely-skip-confirm" class="primary" type="button">Skip Now</button>
+          </div>
+        </section>
+        <section id="most-likely-question-results" class="most-likely-play" aria-label="Question results" hidden>
+          <p id="most-likely-question-winners" class="most-likely-winners" role="status"></p>
+          <ul id="most-likely-bars" class="most-likely-bars" aria-label="Votes received"></ul>
+          <details class="undercover-details" id="most-likely-ranking-details">
+            <summary>Cumulative leaderboard</summary>
+            <ol id="most-likely-standings" class="wavelength-scores"></ol>
+          </details>
+          <button id="most-likely-next" type="button" class="primary" hidden>Next Question</button>
+        </section>
+      </section>
+      <p id="game-action-status" class="hint" role="status"></p>
+      <p id="dice-status" class="hint" role="status"></p>
+      <button id="dice-throw" class="primary" type="button" disabled>Throw Dice</button>
+      <section id="other-dice" class="other-dice" aria-labelledby="other-dice-title" hidden>
+        <h3 id="other-dice-title">Other players</h3>
+        <ul id="other-dice-list" aria-label="Other players’ latest dice" tabindex="0"></ul>
+      </section>
+      <section class="dice-approval" id="dice-approval" aria-labelledby="dice-approval-title" hidden>
+        <h3 id="dice-approval-title"></h3>
+        <p id="dice-approval-detail"></p>
+        <p id="dice-approval-time" aria-hidden="true"></p>
+        <div class="dice-votes" id="dice-votes" hidden>
+          <button id="dice-approve" type="button">Approve</button>
+          <button id="dice-reject" type="button">Reject</button>
+        </div>
+      </section>
+      <button id="dice-quit" type="button">Quit Game</button>
+    </section>
+    <section class="panel screen forbidden-results" id="forbidden-results" aria-labelledby="forbidden-results-title" hidden>
+      <div id="forbidden-confetti" class="game-confetti" aria-hidden="true"></div>
+      <h2 id="forbidden-results-title" tabindex="-1">Try Not To Do results</h2>
+      <p id="forbidden-winners"></p>
+      <ol id="forbidden-rankings" aria-label="Final rankings"></ol>
+      <button id="forbidden-back" type="button" class="primary">Return to lobby</button>
+    </section>
+    <section class="panel screen forbidden-results" id="undercover-results" aria-labelledby="undercover-results-title" hidden>
+      <div id="undercover-confetti" class="game-confetti" aria-hidden="true"></div>
+      <h2 id="undercover-results-title" tabindex="-1">Undercover results</h2>
+      <p id="undercover-winner"></p>
+      <p id="undercover-identity"></p>
+      <p id="spyfall-final-location"></p>
+      <h3 id="undercover-results-content-title">Secret words</h3>
+      <ol id="undercover-words"></ol>
+      <p id="undercover-final-vote"></p>
+      <ul id="undercover-final-tally"></ul>
+      <button id="undercover-back" type="button" class="primary">Return to lobby</button>
+    </section>
+    <section class="panel screen forbidden-results" id="wavelength-results" aria-labelledby="wavelength-results-title" hidden>
+      <div id="wavelength-confetti" class="game-confetti" aria-hidden="true"></div>
+      <h2 id="wavelength-results-title" tabindex="-1">Wavelength results</h2>
+      <p id="wavelength-winners"></p>
+      <ol id="wavelength-final-standings" class="wavelength-scores" aria-label="Final leaderboard"></ol>
+      <button id="wavelength-back" type="button" class="primary">Return to lobby</button>
+    </section>
+    <section class="panel screen forbidden-results" id="most-likely-results" aria-labelledby="most-likely-results-title" hidden>
+      <div id="most-likely-confetti" class="game-confetti" aria-hidden="true"></div>
+      <h2 id="most-likely-results-title" tabindex="-1">Most Likely To results</h2>
+      <p id="most-likely-final-winners" class="most-likely-winners"></p>
+      <ol id="most-likely-final-standings" class="wavelength-scores" aria-label="Final leaderboard"></ol>
+      <button id="most-likely-back" type="button" class="primary">Return to lobby</button>
+    </section>
+  </main>
+  <dialog id="room-confirm" class="panel room-confirm" aria-labelledby="room-confirm-title">
+    <form method="dialog">
+      <h2 id="room-confirm-title"></h2>
+      <div class="dice-votes">
+        <button value="cancel" autofocus>Cancel</button>
+        <button value="confirm" class="primary">Confirm</button>
+      </div>
+    </form>
+  </dialog>
+  <div id="reconnect-overlay" class="reconnect-overlay" hidden>
+    <div class="panel" role="dialog" aria-modal="true" aria-labelledby="reconnect-title" aria-describedby="reconnect-message">
+      <h2 id="reconnect-title" tabindex="-1">Reconnecting…</h2>
+      <p id="reconnect-message" role="status">TriPlay is checking your saved room slot.</p>
+      <button id="reconnect-try" type="button">Try again</button>
+    </div>
+  </div>
+  <main class="rotate">
+    <span class="mark" aria-hidden="true">📱</span>
+    <h1>Rotate your phone</h1>
+    <p>TriPlay plays in portrait.</p>
+  </main>
+</body>
+</html>

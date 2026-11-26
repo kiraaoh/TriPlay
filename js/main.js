@@ -38,6 +38,7 @@ muteButton.addEventListener('click', () => {
 updatePreferences();
 
 function showScreen(id) {
+  if (id !== 'lobby') roomInvites.close();
   for (const screen of screens) screen.hidden = screen.id !== id;
   (document.getElementById(id + '-title') || document.getElementById(id)).focus({ preventScroll: true });
   window.scrollTo(0, 0);
@@ -67,6 +68,8 @@ document.querySelector('[data-screen="join"]').addEventListener('click', () => {
   showScreen('join');
 });
 document.querySelector('[data-screen="home"]').addEventListener('click', () => {
+  roomInvites.resetIncoming();
+  clearCodeStatus();
   showNotice(homeStatus, '');
   showScreen('home');
 });

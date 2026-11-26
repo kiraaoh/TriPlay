@@ -22,6 +22,8 @@
   <script defer src="js/telepathy.js"></script>
   <script defer src="js/dice.js"></script>
   <script defer src="js/history.js"></script>
+  <script defer src="js/qrcode.js"></script>
+  <script defer src="js/invites.js"></script>
   <script defer src="js/lobby.js"></script>
 </head>
 <body>
@@ -48,6 +50,10 @@
     <section class="panel screen" id="join" aria-labelledby="join-title" hidden>
       <h2 id="join-title" tabindex="-1">🚪 Join Room</h2>
       <form id="join-form" novalidate>
+        <div id="invite-nickname-field" class="invite-nickname-field" hidden>
+          <label for="invite-nickname">Confirm nickname</label>
+          <input id="invite-nickname" type="text" maxlength="20" autocomplete="nickname" aria-describedby="code-status">
+        </div>
         <label for="room-code">Room code</label>
         <input id="room-code" type="text" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" placeholder="Enter a four-digit code" aria-describedby="code-hint code-status" required>
         <p id="code-hint" class="hint">Use a code from 1000 to 9999.</p>
@@ -65,6 +71,26 @@
           <button id="copy-code" type="button">Copy code</button>
         </div>
       </div>
+      <details id="room-invites" class="game-help" hidden>
+        <summary>Invite players</summary>
+        <div class="invite-content">
+          <canvas id="invite-preview" class="invite-qr" role="img" aria-label="QR code for this room"></canvas>
+          <button id="invite-enlarge" type="button" aria-haspopup="dialog">Enlarge QR code</button>
+          <div class="invite-actions">
+            <button id="invite-copy" type="button">Copy invite link</button>
+            <button id="invite-share" type="button">Share invite link</button>
+          </div>
+          <input id="invite-url" type="url" readonly aria-label="Room invitation link" hidden>
+          <p id="invite-status" class="hint" role="status"></p>
+        </div>
+        <dialog id="invite-qr-dialog" class="panel room-confirm invite-dialog" aria-labelledby="invite-qr-title">
+          <form method="dialog">
+            <h2 id="invite-qr-title">Scan to join this room</h2>
+            <canvas class="invite-qr" role="img" aria-label="QR code for this room"></canvas>
+            <button type="submit" autofocus>Close</button>
+          </form>
+        </dialog>
+      </details>
       <p id="lobby-status" class="hint" role="status"></p>
       <p id="lobby-connection" class="hint" role="status" hidden>Live updates interrupted. Checking the room regularly.</p>
       <div class="lobby-heading"><h3>Players</h3><p id="player-count" role="status">0 / 10</p></div>

@@ -306,3 +306,20 @@ body.room-reconnecting { overflow: hidden; }
 .records-facts dd { margin: 0; font-weight: 700; }
 #records-champion-list { display: grid; gap: .35rem; list-style: none; margin: 0; padding: 0; }
 #records-champion-list [data-viewer="true"] { outline: 2px solid var(--focus); outline-offset: -2px; }
+
+.invite-content, .invite-nickname-field { display: grid; gap: .65rem; }
+.invite-content { padding-block-end: .65rem; }
+.invite-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.invite-actions button { flex: 1 1 9rem; }
+.invite-qr {
+  display: block;
+  width: min(100%, 9rem);
+  height: auto;
+  margin-inline: auto;
+  background: #fff;
+  image-rendering: pixelated;
+}
+.invite-dialog { width: min(calc(100% - 1rem), 28rem); max-width: none; padding: .75rem; }
+.invite-dialog .invite-qr { width: min(100%, 23rem); }
+#invite-url { min-width: 0; }
+#invite-status:empty { display: none; }

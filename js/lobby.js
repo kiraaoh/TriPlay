@@ -166,7 +166,7 @@
   function setEntering(value) {
     entering = value;
     for (const element of [createButton, joinButton, nickname, codeInput,
-      joinForm.querySelector('button'), document.querySelector('[data-screen="home"]')]) {
+      roomInvites.inviteNickname, joinForm.querySelector('button'), document.querySelector('[data-screen="home"]')]) {
       element.disabled = value;
     }
   }
@@ -227,6 +227,7 @@
   function stop(session, message = '', error = false) {
     if (active !== session) return;
     active = null;
+    roomInvites.setCode(null);
     history.close();
     gameScreen.close();
     renderConnection(false);
@@ -278,6 +279,7 @@
   function render(session) {
     if (active !== session) return;
     const state = session.state;
+    roomInvites.setCode(state?.code || session.code);
     const players = state?.players || [];
     const self = players.find((player) => player.id === session.player_id);
     const host = Boolean(self && state.host_player_id === self.id);
@@ -513,6 +515,7 @@
         return;
       }
       showNotice(notice, '');
+      if (name === 'triplay_join_room') roomInvites.acceptIncoming(args.p_nickname);
       connect(client, { room_id: result.room_id, player_id: result.player_id, code: result.code });
     } catch (error) {
       showNotice(notice, errorMessage(error), true);
@@ -567,7 +570,8 @@
   });
   joinForm.addEventListener('submit', (event) => {
     event.preventDefault();
-    if (!checkNickname()) return;
+    const confirmedNickname = roomInvites.nicknameForJoin();
+    if (!confirmedNickname) return;
     if (!/^[1-9][0-9]{3}$/.test(codeInput.value)) {
       codeInput.setAttribute('aria-invalid', 'true');
       showNotice(codeStatus, messages.invalid_code, true);
@@ -575,7 +579,7 @@
       return;
     }
     void enter('triplay_join_room', {
-      p_code: Number(codeInput.value), p_nickname: nickname.value.trim()
+      p_code: Number(codeInput.value), p_nickname: confirmedNickname
     }, codeStatus);
   });
   roundsSelect.addEventListener('change', () => {
@@ -681,6 +685,7 @@
     if (active || entering) return;
     const saved = readMembership();
     if (!saved) return;
+    roomInvites.clearIncoming();
     setEntering(true);
     showNotice(homeStatus, 'Restoring your room…');
     authForRoom().then((client) => {
@@ -690,6 +695,7 @@
       .finally(() => setEntering(false));
   }
 
-  restoreSavedMembership();
+  if (readMembership()) restoreSavedMembership();
+  else roomInvites.openIncoming();
 })();
 

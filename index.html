@@ -19,7 +19,9 @@
   <script defer src="js/undercover.js"></script>
   <script defer src="js/wavelength.js"></script>
   <script defer src="js/mostlikely.js"></script>
+  <script defer src="js/telepathy.js"></script>
   <script defer src="js/dice.js"></script>
+  <script defer src="js/history.js"></script>
   <script defer src="js/lobby.js"></script>
 </head>
 <body>
@@ -74,6 +76,14 @@
         <label for="planned-rounds">Planned rounds</label>
         <select id="planned-rounds" disabled><option>3</option><option>5</option><option>7</option></select>
       </div>
+      <div class="lobby-setting" id="telepathy-mode-setting" hidden>
+        <label for="telepathy-mode">Telepathy mode</label>
+        <select id="telepathy-mode" aria-describedby="telepathy-mode-description" disabled>
+          <option value="category">Category</option>
+          <option value="freedom">Freedom</option>
+        </select>
+        <p id="telepathy-mode-description" class="hint"></p>
+      </div>
       <div class="lobby-setting" id="forbidden-difficulty-setting" hidden>
         <label for="forbidden-difficulty">Difficulty</label>
         <select id="forbidden-difficulty" disabled>
@@ -113,6 +123,7 @@
       </details>
       <p id="start-hint" class="hint">Choose a game to see its player requirement.</p>
       <button class="primary" id="start-game" type="button" aria-describedby="start-hint" disabled hidden>Start Game</button>
+      <button id="lobby-history" type="button" disabled>Room History</button>
       <button id="leave-room" type="button">Leave room</button>
     </section>
     <section class="panel screen dice-screen" id="dice-game" aria-labelledby="dice-game-title" hidden>
@@ -276,6 +287,40 @@
           <button id="most-likely-next" type="button" class="primary" hidden>Next Question</button>
         </section>
       </section>
+      <section id="telepathy-play" class="undercover-play" aria-labelledby="telepathy-round" hidden>
+        <div class="lobby-heading">
+          <h3 id="telepathy-round"></h3>
+          <strong id="telepathy-clock" role="timer" aria-live="off" hidden></strong>
+        </div>
+        <p class="hint">Great minds think alike.</p>
+        <div class="most-likely-prompt"><strong id="telepathy-prompt"></strong></div>
+        <p id="telepathy-progress" class="hint" role="status"></p>
+        <ul id="telepathy-previous" class="wavelength-scores" aria-label="Previous round answers for inspiration" hidden></ul>
+        <form id="telepathy-form" hidden>
+          <label for="telepathy-answer">Your private answer</label>
+          <input id="telepathy-answer" type="text" maxlength="50" required autocomplete="off" enterkeyhint="send">
+          <button id="telepathy-submit" class="primary" type="submit">Submit Answer</button>
+        </form>
+        <section id="telepathy-round-results" class="undercover-play" aria-label="Round results" hidden>
+          <ul id="telepathy-answers" class="wavelength-scores" aria-label="Answers and round points"></ul>
+          <div id="telepathy-round-standings">
+            <h3>Cumulative scores</h3>
+            <ol id="telepathy-standings" class="wavelength-scores"></ol>
+          </div>
+          <button id="telepathy-next" class="primary" type="button" hidden>Next Round</button>
+        </section>
+        <section id="telepathy-match" aria-labelledby="telepathy-match-title" hidden>
+          <div id="telepathy-match-confetti" class="game-confetti" aria-hidden="true"></div>
+          <h3 id="telepathy-match-title" tabindex="-1">TELEPATHY!</h3>
+          <p id="telepathy-match-rounds"></p>
+          <p>No points system.</p>
+          <ul id="telepathy-winning-groups" class="wavelength-scores" aria-label="Winning groups"></ul>
+          <p id="telepathy-wait-host" class="hint">Waiting for the host to choose what’s next.</p>
+          <button id="telepathy-play-again" class="primary" type="button" hidden>Play Again</button>
+          <button id="telepathy-match-back" type="button" hidden>Back to Lobby</button>
+        </section>
+      </section>
+      <button id="spectator-history" type="button" hidden>Room History</button>
       <p id="game-action-status" class="hint" role="status"></p>
       <p id="dice-status" class="hint" role="status"></p>
       <button id="dice-throw" class="primary" type="button" disabled>Throw Dice</button>
@@ -327,7 +372,39 @@
       <ol id="most-likely-final-standings" class="wavelength-scores" aria-label="Final leaderboard"></ol>
       <button id="most-likely-back" type="button" class="primary">Return to lobby</button>
     </section>
+    <section id="telepathy-results" class="panel screen forbidden-results" aria-labelledby="telepathy-results-title" hidden>
+      <div id="telepathy-confetti" class="game-confetti" aria-hidden="true"></div>
+      <h2 id="telepathy-results-title" tabindex="-1">Telepathy results</h2>
+      <p id="telepathy-winners"></p>
+      <ol id="telepathy-final-standings" class="wavelength-scores" aria-label="Final leaderboard"></ol>
+      <button id="telepathy-back" class="primary" type="button">Return to lobby</button>
+    </section>
   </main>
+  <dialog id="room-history" class="panel room-confirm history-dialog" aria-labelledby="room-history-title">
+    <h2 id="room-history-title" tabindex="-1"></h2>
+    <div class="history-tabs" role="tablist" aria-label="Room records">
+      <button id="records-history-tab" type="button" role="tab" aria-selected="true" aria-controls="records-history">Game History</button>
+      <button id="records-players-tab" type="button" role="tab" aria-selected="false" aria-controls="records-players" tabindex="-1">Player Stats</button>
+      <button id="records-champions-tab" type="button" role="tab" aria-selected="false" aria-controls="records-champions" tabindex="-1">Room Champions</button>
+    </div>
+    <section id="records-history" class="records-panel" role="tabpanel" aria-labelledby="records-history-tab">
+      <p id="room-history-status" role="status"></p>
+      <div id="room-history-entries"></div>
+      <button id="room-history-more" type="button" hidden>Load More</button>
+    </section>
+    <p id="records-statistics-status" role="status" hidden></p>
+    <button id="records-statistics-retry" type="button" hidden>Retry</button>
+    <section id="records-players" class="records-panel" role="tabpanel" aria-labelledby="records-players-tab" hidden>
+      <label for="records-player-select">Choose a player</label>
+      <select id="records-player-select"></select>
+      <div id="records-player-details" class="records-panel"></div>
+    </section>
+    <section id="records-champions" class="records-panel" role="tabpanel" aria-labelledby="records-champions-tab" hidden>
+      <p id="records-no-champion" hidden>No room champion yet.</p>
+      <ol id="records-champion-list" class="plain-list"></ol>
+    </section>
+    <button id="room-history-back" type="button" autofocus>Back to Lobby</button>
+  </dialog>
   <dialog id="room-confirm" class="panel room-confirm" aria-labelledby="room-confirm-title">
     <form method="dialog">
       <h2 id="room-confirm-title"></h2>

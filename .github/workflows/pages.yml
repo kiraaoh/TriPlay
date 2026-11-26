@@ -31,12 +31,14 @@ jobs:
           install -D "js/config.js" "site/js/config.js"
           install -D "js/dice.js" "site/js/dice.js"
           install -D "js/forbidden.js" "site/js/forbidden.js"
+          install -D "js/history.js" "site/js/history.js"
           install -D "js/lobby.js" "site/js/lobby.js"
           install -D "js/main.js" "site/js/main.js"
           install -D "js/mostlikely.js" "site/js/mostlikely.js"
           install -D "js/spyfall.js" "site/js/spyfall.js"
           install -D "js/storage.js" "site/js/storage.js"
           install -D "js/undercover.js" "site/js/undercover.js"
+          install -D "js/telepathy.js" "site/js/telepathy.js"
           install -D "js/wavelength.js" "site/js/wavelength.js"
       - uses: actions/upload-pages-artifact@v4
         with:

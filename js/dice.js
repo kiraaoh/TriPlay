@@ -12,6 +12,7 @@ function createGameScreen({ perform, refresh }) {
   });
   const undercover = createUndercoverScreen({ act, refresh });
   const wavelength = createWavelengthScreen(act);
+  const telepathy = createTelepathyScreen({ act, refresh });
   const mostLikely = createMostLikelyScreen({ act, refresh });
   const otherList = get('other-dice-list');
   const otherRows = new Map();
@@ -122,6 +123,7 @@ function createGameScreen({ perform, refresh }) {
     undercover.close();
     wavelength.close();
     mostLikely.close();
+    telepathy.close();
     shownNumber = null;
     dueRequest = null;
     clockSample = null;
@@ -182,17 +184,19 @@ function createGameScreen({ perform, refresh }) {
     const isForbidden = game.number === 2;
     const isUndercover = game.number === 1 || game.number === 5;
     const isWavelength = game.number === 6;
+    const isTelepathy = game.number === 8;
     const isMostLikely = game.number === 7;
-    const title = isMostLikely ? '👀 Most Likely To' : isWavelength ? '🌡️ Wavelength' : game.number === 5 ? '📍 Spyfall' : isUndercover ? '🕵️ Undercover' : isForbidden ? '🤐 Try Not To Do' : random ? '🔢 Random Number' : '🎲 Throw Dice';
+    const title = isTelepathy ? "🧠 Telepathy" : isMostLikely ? '👀 Most Likely To' : isWavelength ? '🌡️ Wavelength' : game.number === 5 ? '📍 Spyfall' : isUndercover ? '🕵️ Undercover' : isForbidden ? '🤐 Try Not To Do' : random ? '🔢 Random Number' : '🎲 Throw Dice';
     if (get('dice-game-title').textContent !== title) get('dice-game-title').textContent = title;
-    throwButton.hidden = isForbidden || isUndercover || isWavelength || isMostLikely;
+    throwButton.hidden = isForbidden || isUndercover || isWavelength || isMostLikely || isTelepathy;
     forbidden.render(game, blocked || !participant);
     undercover.render(game, { blocked, reconnecting, playerId, host });
     wavelength.render(game, { blocked, host });
     mostLikely.render(game, { blocked, reconnecting, host });
+    telepathy.render(game, { blocked, reconnecting, host });
     throwButton.textContent = random ? 'Change Number' : 'Throw Dice';
-    faces.hidden = random || isForbidden || isUndercover || isWavelength || isMostLikely;
-    get('dice-result').hidden = random || isForbidden || isUndercover || isWavelength || isMostLikely;
+    faces.hidden = random || isForbidden || isUndercover || isWavelength || isMostLikely || isTelepathy;
+    get('dice-result').hidden = random || isForbidden || isUndercover || isWavelength || isMostLikely || isTelepathy;
     get('random-result').hidden = !random;
     const number = game.random_number;
     const hasNumber = Number.isInteger(number);
@@ -229,8 +233,10 @@ function createGameScreen({ perform, refresh }) {
     end.disabled = blocked || !participant || pending;
     quit.disabled = blocked;
     clearInterval(countdown);
-    requestPanel.hidden = !proposal;
-    if (!proposal) return;
+    const naturallyFinished = isTelepathy && game.telepathy?.phase === 'telepathy_matched';
+    get('dice-menu').hidden = naturallyFinished;
+    requestPanel.hidden = !proposal || naturallyFinished;
+    if (!proposal || naturallyFinished) return;
 
     get('dice-approval-title').textContent = proposal.type === 'restart'
       ? 'Restart request' : 'End-game request';

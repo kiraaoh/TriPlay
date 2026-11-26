@@ -280,3 +280,29 @@ body.room-reconnecting { overflow: hidden; }
   .player-list .remove-player { padding-inline: .55rem; }
 }
 
+
+#telepathy-clock { color: var(--accent); font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+#telepathy-clock[data-warning="true"] { color: var(--error); }
+#telepathy-answers li[data-match] { border-inline-start: .25rem solid var(--focus); }
+#telepathy-winners { color: var(--text); font-weight: 750; }
+#telepathy-answers li[data-match-start]:not(:first-child) { margin-block-start: .45rem; }
+
+#telepathy-mode-description { flex-basis: 100%; }
+#telepathy-match { display: grid; gap: .65rem; position: relative; }
+#telepathy-match h3 { color: var(--accent); font-size: 1.5rem; }
+
+.history-dialog { width: min(calc(100% - 2rem), 27rem); overflow-wrap: anywhere; }
+#room-history-entries { display: grid; gap: .55rem; }
+#room-history-entries p { margin-block: .35rem; }
+
+.history-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .25rem; }
+.history-tabs button { padding: .3rem; font-size: .82rem; border-radius: .5rem; overflow-wrap: anywhere; }
+.history-tabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-text); }
+.records-panel { display: grid; gap: .6rem; min-width: 0; }
+#records-player-select { width: 100%; min-width: 0; min-height: 2.75rem; }
+.records-facts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .4rem; margin: 0; }
+.records-facts div, #records-champion-list li { padding: .55rem; border-radius: .5rem; background: var(--tint); }
+.records-facts dt { font-size: .84rem; color: var(--muted); }
+.records-facts dd { margin: 0; font-weight: 700; }
+#records-champion-list { display: grid; gap: .35rem; list-style: none; margin: 0; padding: 0; }
+#records-champion-list [data-viewer="true"] { outline: 2px solid var(--focus); outline-offset: -2px; }

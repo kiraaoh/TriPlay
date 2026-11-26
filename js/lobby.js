@@ -6,7 +6,8 @@
     { name: 'Throw Dice', icon: '🎲', min: 2 },
     { name: 'Spyfall', icon: '🕶️', min: 3 },
     { name: 'Wavelength', icon: '📡', min: 2 },
-    { name: 'Most Likely To', icon: '👉', min: 3 }
+    { name: 'Most Likely To', icon: '👉', min: 3 },
+    { name: 'Telepathy', icon: '🧠', min: 2 }
   ];
   const rules = [
     'Find the Undercover player. Reveal and confirm your card, then discuss for up to three minutes. You have 60 seconds to vote for another player. Ties eliminate nobody. The innocents win by eliminating Undercover. Undercover wins when only one innocent remains.',
@@ -15,7 +16,8 @@
     'Tap Throw Dice to roll two six-sided dice whenever you like. Compare the latest totals in your room. There is no score or winner.',
     'Innocents share a location and have different roles. The spy knows only the category. Discuss for up to five minutes, then vote for 60 seconds. Eliminate the spy to win. The spy can guess once per round during discussion and wins on a correct guess or with only one innocent left. A wrong guess gives the innocents the win.',
     'The clue giver sees a hidden target from 1 to 100 and gives a typed or spoken clue. Other players lock one guess. Exact guesses score 10, and guesses within 5, 10 or 20 score 5, 3 or 1 respectively. Highest total wins.',
-    'Pick another player who best fits the prompt. You have 15 seconds to cast an anonymous vote. Votes received add to each player’s total. The highest total wins, with ties shared. The host can skip a question and discard its votes.'
+    'Pick another player who best fits the prompt. You have 15 seconds to cast an anonymous vote. Votes received add to each player’s total. The highest total wins, with ties shared. The host can skip a question and discard its votes.',
+    'Great minds think alike. Submit one private answer of up to 50 characters in 30 seconds. In Freedom, keep connecting the latest answers until players match and win. In Category, match at least one other answer for one point. The host can start unlimited rounds. Highest total wins, ties share the win, and all-zero scores have no winner.'
   ];
   const messages = {
     invalid_code: 'Enter a four-digit code from 1000 to 9999.',
@@ -41,6 +43,9 @@
     request_pending: 'There is already a request waiting for votes.',
     request_closed: 'This request is no longer open.',
     invalid_vote: 'Choose another remaining player.',
+    previous_answer: 'That answer matches a word from the previous round. Try a different one.',
+    invalid_answer: 'Enter up to 50 characters with at least one letter or number.',
+    answer_unavailable: 'You already submitted, or you’re waiting for the next round.',
     invalid_guess: 'Choose a valid guess for this round.',
     invalid_clue: 'Enter a clue from 1 to 120 characters.',
     guess_locked: 'Your guess is already locked.',
@@ -75,6 +80,18 @@
   const reconnectMessage = byId('reconnect-message');
   const gameActionStatus = byId('game-action-status');
   const app = document.querySelector('.app');
+  const history = createRoomHistory(games, ({ session }, cursor) =>
+    rpc(session.client, 'triplay_room_history', {
+      p_room: session.room_id, p_player: session.player_id,
+      p_before: cursor?.ended_at ?? null, p_before_id: cursor?.id ?? null
+    }), ({ session }) => rpc(session.client, 'triplay_player_statistics', {
+      p_room: session.room_id, p_player: session.player_id
+    }));
+  for (const id of ['lobby-history', 'spectator-history']) {
+    byId(id).addEventListener('click', () => {
+      if (active?.state && !active.reconnecting) history.open(active);
+    });
+  }
   let resumeFocus;
 
   function renderHelp(id, number) {
@@ -200,7 +217,7 @@
   }
 
   function isSupportedGame(number) {
-    return number >= 1 && number <= 7;
+    return number >= 1 && number <= 8;
   }
 
   function setLobbyNotice(message, error = false) {
@@ -210,6 +227,7 @@
   function stop(session, message = '', error = false) {
     if (active !== session) return;
     active = null;
+    history.close();
     gameScreen.close();
     renderConnection(false);
     clearInterval(session.timer);
@@ -268,7 +286,10 @@
     const participants = players.filter((player) => player.participation === 'player');
     const allReady = participants.every((player) => player.ready && player.online);
     const enough = Boolean(game && participants.length >= game.min && participants.length <= 10);
+    history.reconcile(session);
     renderConnection(session.reconnecting);
+    byId('lobby-history').disabled = !self || session.reconnecting;
+    byId('spectator-history').hidden = !self || self.participation === 'player';
     if (isSupportedGame(state?.game?.number)) {
       if (byId('dice-game').hidden) {
         showNotice(byId('dice-status'), '');
@@ -281,6 +302,17 @@
       });
       return;
     }
+    const telepathyResult = state?.telepathy_results;
+    if (telepathyResult && session.dismissedTelepathy !== telepathyResult.id
+      && preferences.read('telepathy-result.' + session.room_id) !== telepathyResult.id) {
+      gameScreen.close();
+      if (byId('telepathy-results').hidden) {
+        showTelepathyResults(telepathyResult);
+        showScreen('telepathy-results');
+      }
+      return;
+    }
+    if (!byId('telepathy-results').hidden) showScreen('lobby');
     const mostLikelyResult = state?.most_likely_results;
     if (mostLikelyResult && preferences.read('most-likely-result.' + session.room_id) !== mostLikelyResult.id
       && session.dismissedMostLikely !== mostLikelyResult.id) {
@@ -351,7 +383,14 @@
       button.setAttribute('aria-pressed', String(state?.selected_game === index + 1));
     }
     roundsSelect.disabled = blocked || !host;
-    byId('planned-rounds-setting').hidden = state?.selected_game === 6 || state?.selected_game === 7;
+    byId('planned-rounds-setting').hidden = [6, 7, 8].includes(state?.selected_game);
+    const mode = byId('telepathy-mode');
+    byId('telepathy-mode-setting').hidden = state?.selected_game !== 8;
+    mode.disabled = blocked || !host || !state?.telepathy_mode;
+    mode.value = state?.telepathy_mode || 'category';
+    byId('telepathy-mode-description').textContent = mode.value === 'freedom'
+      ? 'Start with any word, then connect the latest answers. Matching players win.'
+      : 'Receive a category and earn points for matching answers in unlimited rounds.';
     byId('forbidden-difficulty-setting').hidden = state?.selected_game !== 2;
     difficultySelect.disabled = blocked || !host || !state?.forbidden_difficulty;
     difficultySelect.value = state?.forbidden_difficulty || 'mixed';
@@ -547,6 +586,16 @@
   });
   mostLikelyCategory.addEventListener('change', () => {
     void perform('triplay_set_most_likely_category', { p_category: mostLikelyCategory.value });
+  });
+  byId('telepathy-mode').addEventListener('change', (event) => {
+    void perform('triplay_set_telepathy_mode', { p_mode: event.currentTarget.value });
+  });
+  byId('telepathy-back').addEventListener('click', () => {
+    const result = active?.state?.telepathy_results;
+    if (!result) return;
+    active.dismissedTelepathy = result.id;
+    preferences.write('telepathy-result.' + active.room_id, result.id);
+    render(active);
   });
   byId('most-likely-back').addEventListener('click', () => {
     const result = active?.state?.most_likely_results;
